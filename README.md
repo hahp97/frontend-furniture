@@ -125,4 +125,8 @@ Use the local app from step 2 for these checks against the real backend.
 
 ## Attribution
 
-OpenAI Codex assisted with planning, interface design, implementation, documentation and testing. The backend and downloadable image library were provided by Phiro. The living room photograph on Home is from [Unsplash](https://images.unsplash.com/photo-1600210492486-724fe5c67fb0). The studio feature uses a [living room render by Prydumano Design](https://unsplash.com/photos/vIbxvHj9m9g). The frontend was written for this exercise and uses shadcn/ui component sources and the open-source packages listed in `frontend/package.json`.
+I used OpenAI Codex to help plan the application, design the interface, write code and tests, and prepare the documentation.
+
+I adapted the visual theme from my previous work for this catalog, adjusting the colors, typography, and spacing. Furniture catalog references informed the layout. The interface uses shadcn/ui components and Tailwind CSS. The dependencies are listed in [frontend/package.json](frontend/package.json).
+
+Phiro provided the mock backend and downloadable image library. The living room photograph on Home is from [Unsplash](https://images.unsplash.com/photo-1600210492486-724fe5c67fb0). The studio feature uses a [living room render by Prydumano Design](https://unsplash.com/photos/vIbxvHj9m9g).
