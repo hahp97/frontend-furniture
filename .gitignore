@@ -1,3 +1,6 @@
+# External image library supplied with the take-home exercise
+/assets/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

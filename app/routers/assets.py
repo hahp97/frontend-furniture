@@ -21,10 +21,11 @@ def _blank_to_none(value: str | None) -> str | None:
 @router.get(
     "/assets",
     response_model=AssetPage,
-    summary="List assets (cursor pagination)",
+    summary="List assets by page or cursor",
     description=(
         "Returns one page of assets, newest first (ties by `id`). Pass `next_cursor` back as "
         "`cursor` to get the next page, with the same filters; it is `null` on the last page. "
+        "Alternatively, supply a one-based `page` and `limit` to jump to a page. "
         "`total` counts all assets matching the filters. An empty filter value means no filter."
     ),
     responses={422: {"model": ErrorResponse, "description": "Invalid parameter or cursor"}},
@@ -35,6 +36,7 @@ async def list_assets(
     cursor: Annotated[
         str | None, Query(description="`next_cursor` from the previous page.")
     ] = None,
+    page: Annotated[int | None, Query(ge=1, description="One-based page number.")] = None,
     limit: Annotated[int, Query(ge=1, le=200, description="Page size, 1–200.")] = 50,
     project: Annotated[str | None, Query(description="Exact project name.")] = None,
     status: Annotated[AssetStatus | Literal[""] | None, Query(description="Asset status.")] = None,
@@ -49,7 +51,9 @@ async def list_assets(
 
     key = filter_key(project_filter, status_filter, q_filter)
     matches = filter_assets(library.assets, project_filter, status_filter, q_filter)
-    offset = 0
+    if page is not None and cursor:
+        raise ApiError(422, "validation_error", "Use either page or cursor.")
+    offset = ((page or 1) - 1) * limit
     if cursor:
         try:
             offset = decode_cursor(cursor, key)
@@ -58,8 +62,8 @@ async def list_assets(
         if not 0 < offset < len(matches):
             raise ApiError(422, "invalid_cursor", "Cursor is out of range.")
 
-    page = matches[offset : offset + limit]
-    end = offset + len(page)
+    items = matches[offset : offset + limit]
+    end = offset + len(items)
     return AssetPage(
         items=[
             AssetOut(
@@ -72,7 +76,7 @@ async def list_assets(
                 height=a.height,
                 url=public_url(settings, f"/img/assets/{a.id}.png"),
             )
-            for a in page
+            for a in items
         ],
         next_cursor=encode_cursor(end, key) if end < len(matches) else None,
         total=len(matches),

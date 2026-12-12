@@ -57,6 +57,39 @@ def test_default_page(client: TestClient) -> None:
     }
 
 
+def test_numbered_pages_can_jump_directly_to_the_last_page(client: TestClient) -> None:
+    assets = _library(client).assets
+    r = client.get("/api/assets", params={"page": 17, "limit": 30})
+    assert r.status_code == 200
+    assert r.json()["total"] == len(assets)
+    assert r.json()["next_cursor"] is None
+    assert [item["id"] for item in r.json()["items"]] == [asset.id for asset in assets[480:]]
+
+
+def test_numbered_page_applies_filters_before_slicing(client: TestClient) -> None:
+    expected = [a for a in _library(client).assets if a.status == "approved"]
+    params = {"limit": 10, "status": "approved"}
+    first = client.get("/api/assets", params={**params, "page": 1}).json()
+    second = client.get("/api/assets", params={**params, "page": 2}).json()
+    assert second["total"] == len(expected)
+    assert [item["id"] for item in second["items"]] == [asset.id for asset in expected[10:20]]
+    cursor_page = client.get("/api/assets", params={**params, "cursor": first["next_cursor"]})
+    assert cursor_page.json() == second
+
+
+def test_numbered_page_beyond_last_preserves_total(client: TestClient) -> None:
+    r = client.get("/api/assets", params={"page": 18, "limit": 30})
+    assert r.status_code == 200
+    assert r.json() == {"items": [], "next_cursor": None, "total": 500}
+
+
+def test_conflicting_pagination_modes_are_rejected(client: TestClient) -> None:
+    cursor = client.get("/api/assets").json()["next_cursor"]
+    r = client.get("/api/assets", params={"page": 2, "cursor": cursor})
+    assert r.status_code == 422
+    assert r.json()["error"]["code"] == "validation_error"
+
+
 def test_walk_all_no_duplicates_no_gaps(client: TestClient) -> None:
     items, totals = _walk(client, limit=37)
     ids = [i["id"] for i in items]
@@ -122,7 +155,14 @@ def test_limit_can_change_between_pages(client: TestClient) -> None:
 
 @pytest.mark.parametrize(
     "params",
-    [{"status": "done"}, {"limit": 0}, {"limit": 201}, {"limit": "abc"}, {"q": "x" * 101}],
+    [
+        {"status": "done"},
+        {"limit": 0},
+        {"page": 0},
+        {"limit": 201},
+        {"limit": "abc"},
+        {"q": "x" * 101},
+    ],
 )
 def test_bad_parameters_are_422(client: TestClient, params: dict[str, Any]) -> None:
     r = client.get("/api/assets", params=params)
