@@ -1,0 +1,27 @@
+.gallery li > a {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--color-input);
+  border-radius: 0;
+}
+
+.gallery li > a > div {
+  border-radius: 2px;
+}
+
+.gallery li h2 {
+  margin: 0.8rem 0 0.3rem;
+  font-weight: 500;
+  font-size: clamp(1.05rem, 1.45vw, 1.45rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.gallery li p {
+  margin: auto 0 0;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
